@@ -54,7 +54,7 @@ function makeCtx(overrides: Partial<TrpcContext["user"]> = {}): TrpcContext {
     lastSignedIn: new Date(),
     age: 25,
     gender: "male",
-    location: "Lusaka",
+    location: "Lusaka, Zambia",
     church: "UCZA",
     bio: "Hello",
     photoUrl: null,

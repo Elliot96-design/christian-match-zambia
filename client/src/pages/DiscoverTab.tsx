@@ -56,6 +56,7 @@ export default function DiscoverTab() {
   const [filterLocation, setFilterLocation] = useState<string | undefined>();
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [showCountryMenu, setShowCountryMenu] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
   const selectedFilterLabel = filterLocation ?? (filterGender === "male" ? "Male" : filterGender === "female" ? "Female" : "All");
   const [cardIndex, setCardIndex] = useState(0);
   const [showPayment, setShowPayment] = useState(false);
@@ -272,7 +273,7 @@ export default function DiscoverTab() {
                   Search All
                 </button>
                 <button
-                  onClick={() => setShowCountryMenu((open) => !open)}
+                  onClick={() => { setShowCountryMenu((open) => !open); setCountrySearch(""); }}
                   className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-white/85 hover:bg-white/10"
                   role="menuitem"
                   aria-expanded={showCountryMenu}
@@ -282,7 +283,15 @@ export default function DiscoverTab() {
                 </button>
                 {showCountryMenu && (
                   <div className="mt-1 max-h-56 overflow-y-auto rounded-xl p-1" style={{ background: "#32185d", border: "1px solid rgba(255,255,255,0.14)" }} role="menu" aria-label="Countries worldwide">
-                    {WORLD_COUNTRIES.map((country) => (
+                    <input
+                      value={countrySearch}
+                      onChange={(event) => setCountrySearch(event.target.value)}
+                      onClick={(event) => event.stopPropagation()}
+                      placeholder="Search countries..."
+                      aria-label="Search countries"
+                      className="mb-1 w-full rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-xs text-white outline-none placeholder:text-white/40"
+                    />
+                    {WORLD_COUNTRIES.filter((country) => country.toLowerCase().includes(countrySearch.trim().toLowerCase())).map((country) => (
                       <button
                         key={country}
                         onClick={() => { setFilterGender(undefined); setFilterLocation(country); setFilter("all"); setShowCountryMenu(false); setShowFilterMenu(false); }}
@@ -292,6 +301,7 @@ export default function DiscoverTab() {
                         {country}
                       </button>
                     ))}
+                    {WORLD_COUNTRIES.filter((country) => country.toLowerCase().includes(countrySearch.trim().toLowerCase())).length === 0 && <p className="px-3 py-2 text-xs text-white/50">No matching country</p>}
                   </div>
                 )}
               </div>

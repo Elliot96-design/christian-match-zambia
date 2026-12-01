@@ -238,6 +238,14 @@ export const appSettings = mysqlTable("app_settings", {
 export type AppSetting = typeof appSettings.$inferSelect;
 export type InsertAppSetting = typeof appSettings.$inferInsert;
 
+export const fxRateAudit = mysqlTable("fx_rate_audit", {
+  id: int("id").autoincrement().primaryKey(),
+  zmwPerUsd: int("zmwPerUsd").notNull(),
+  changedBy: int("changedBy"),
+  changedAt: timestamp("changedAt").defaultNow().notNull(),
+});
+export type FxRateAudit = typeof fxRateAudit.$inferSelect;
+
 // Swipes tracking (likes, dislikes, skips on profile cards)
 export const swipes = mysqlTable("swipes", {
   id: int("id").autoincrement().primaryKey(),

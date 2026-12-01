@@ -1,13 +1,14 @@
 import { useState, useEffect, type JSX } from "react";
 import AdminShell from "@/components/AdminShell";
 import { trpc } from "@/lib/trpc";
-import { Save, RefreshCw, BookOpen, Home, Navigation, Info, DollarSign } from "lucide-react";
+import { Save, RefreshCw, BookOpen, Home, Navigation, Info, DollarSign, History } from "lucide-react";
 import { toast } from "sonner";
 
 export default function SystemsAdmin() {
   const [activeSection, setActiveSection] = useState<"welcome" | "home" | "navigation" | "bible" | "fx">("welcome");
 
   const { data: settings, isLoading, refetch } = trpc.admin.appSettings.useQuery();
+  const { data: fxAudit } = trpc.admin.fxRateAudit.useQuery(undefined, { refetchInterval: 30_000 });
   const updateMutation = trpc.admin.updateSetting.useMutation({
     onSuccess: () => { toast.success("Setting saved"); refetch(); },
     onError: (e: { message: string }) => toast.error(e.message),
@@ -161,6 +162,10 @@ export default function SystemsAdmin() {
               <h3 className="text-white font-semibold text-sm mb-4">Localized Currency</h3>
               <FieldRow label="ZMW per USD" value={zmwPerUsd} onChange={setZmwPerUsd} onSave={() => save("fx_zmw_per_usd", zmwPerUsd)} />
               <p className="text-white/40 text-xs mt-2">Use a positive market rate, for example 25 means 1 USD = K25. Other-country checkout screens read this setting live; Zambia members continue to see kwacha.</p>
+              <div className="mt-6 border-t border-white/10 pt-5">
+                <div className="flex items-center gap-2 mb-3"><History className="w-4 h-4 text-orange-400" /><h4 className="text-white font-semibold text-sm">FX-rate audit history</h4></div>
+                {fxAudit?.length ? <div className="max-h-56 overflow-y-auto space-y-2">{fxAudit.map((entry) => <div key={entry.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-xs"><span className="text-white">K{entry.zmwPerUsd} / USD</span><span className="text-white/40">{new Date(entry.changedAt).toLocaleString()}</span></div>)}</div> : <p className="text-white/40 text-xs">No FX changes have been recorded yet.</p>}
+              </div>
             </>
           )}
         </div>

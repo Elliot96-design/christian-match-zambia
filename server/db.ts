@@ -34,6 +34,7 @@ import {
   passwordResetTokens,
   securityAuditLogs,
   socialAccounts,
+  fxRateAudit,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 
@@ -993,6 +994,17 @@ export async function upsertAppSetting(key: string, value: string, updatedBy?: n
   } else {
     await db.insert(appSettings).values({ settingKey: key, settingValue: value, updatedBy: updatedBy ?? null });
   }
+  if (key === "fx_zmw_per_usd") {
+    const rate = Number(value);
+    if (Number.isInteger(rate) && rate > 0) {
+      await db.insert(fxRateAudit).values({ zmwPerUsd: rate, changedBy: updatedBy ?? null });
+    }
+  }
+}
+export async function getFxRateAudit(limit = 100): Promise<(typeof fxRateAudit.$inferSelect)[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(fxRateAudit).orderBy(desc(fxRateAudit.changedAt)).limit(limit);
 }
 
 export async function verifyUser(userId: number, verified: boolean): Promise<void> {

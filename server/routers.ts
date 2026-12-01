@@ -49,6 +49,7 @@ import {
   resolveTicket,
   getAppSettings,
   getAppSetting,
+  getFxRateAudit,
   upsertAppSetting,
   verifyUser,
   getAllAdminAccounts,
@@ -641,6 +642,9 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         if (ctx.user.isBanned) throw new TRPCError({ code: "FORBIDDEN" });
         if (ctx.user.isPremium) throw new TRPCError({ code: "BAD_REQUEST", message: "Already a premium member." });
+        if ((input.provider === "mtn" || input.provider === "airtel") && !/zambia/i.test(ctx.user.location ?? "")) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Mobile money is available only to members registered in Zambia." });
+        }
         // K75 first month; the existing three-month option is three K120 months.
         const amount = input.plan === "3months" ? 360 : 75;
         const id = await createPremiumPayment({ payerId: ctx.user.id, amount, provider: input.provider });
@@ -671,6 +675,9 @@ export const appRouter = router({
       )
       .mutation(async ({ ctx, input }) => {
         if (ctx.user.isBanned) throw new TRPCError({ code: "FORBIDDEN" });
+        if ((input.provider === "mtn" || input.provider === "airtel") && !/zambia/i.test(ctx.user.location ?? "")) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Mobile money is available only to members registered in Zambia." });
+        }
         const existing = await getChatUnlock(ctx.user.id, input.targetId);
         if (existing) throw new TRPCError({ code: "BAD_REQUEST", message: "Chat already unlocked." });
         const target = await getUserById(input.targetId);
@@ -949,6 +956,7 @@ export const appRouter = router({
     appSettings: adminProcedure.query(async () => {
       return getAppSettings();
     }),
+    fxRateAudit: adminProcedure.query(async () => getFxRateAudit(100)),
     updateSetting: adminProcedure
       .input(z.object({ key: z.string().min(1), value: z.string() }))
       .mutation(async ({ ctx, input }) => {

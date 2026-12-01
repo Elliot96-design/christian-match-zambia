@@ -61,7 +61,7 @@ export default function PaymentModal({ targetId, targetName, onClose, onSuccess 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50">
-      <div className="bg-white w-full max-w-[480px] rounded-t-2xl p-6 pb-8 animate-in slide-in-from-bottom-4">
+      <div className="w-full max-w-[480px] rounded-t-2xl p-6 pb-8 animate-in slide-in-from-bottom-4" style={{ background: "linear-gradient(180deg, #f3f8ef 0%, #dcebd8 55%, #b7cfae 100%)" }}>
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-foreground">Unlock Chat</h2>
@@ -101,7 +101,7 @@ export default function PaymentModal({ targetId, targetName, onClose, onSuccess 
             {/* Provider selection */}
             <div className="mb-4">
               <Label className="text-sm font-medium mb-2 block">Payment Method</Label>
-              <div className={`grid ${isZambia ? "grid-cols-3" : "grid-cols-1"} gap-2`}>
+              <div className="space-y-2">
                 {(isZambia ? [
                   { id: "mtn" as Provider, label: "MTN Money", color: "bg-yellow-400", emoji: "🟡" },
                   { id: "airtel" as Provider, label: "Airtel Money", color: "bg-red-500", emoji: "🔴" },
@@ -112,10 +112,10 @@ export default function PaymentModal({ targetId, targetName, onClose, onSuccess 
                   <button
                     key={p.id}
                     onClick={() => setProvider(p.id)}
-                    className={`h-16 rounded-xl border-2 flex flex-col items-center justify-center gap-1 transition-colors ${
+                    className={`w-full h-16 rounded-xl border-2 flex flex-row items-center justify-center gap-2 transition-colors ${
                       provider === p.id
                         ? "border-primary bg-primary/5"
-                        : "border-border bg-white"
+                        : "border-border bg-white/70"
                     }`}
                   >
                     <span className="text-xl">{p.emoji}</span>
