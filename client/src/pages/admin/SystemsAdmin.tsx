@@ -1,14 +1,16 @@
 import { useState, useEffect, type JSX } from "react";
 import AdminShell from "@/components/AdminShell";
 import { trpc } from "@/lib/trpc";
-import { Save, RefreshCw, BookOpen, Home, Navigation, Info, DollarSign, History } from "lucide-react";
+import { Save, RefreshCw, BookOpen, Home, Navigation, Info, DollarSign, History, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 export default function SystemsAdmin() {
   const [activeSection, setActiveSection] = useState<"welcome" | "home" | "navigation" | "bible" | "fx">("welcome");
 
   const { data: settings, isLoading, refetch } = trpc.admin.appSettings.useQuery();
-  const { data: fxAudit } = trpc.admin.fxRateAudit.useQuery(undefined, { refetchInterval: 30_000 });
+  const [fxPage, setFxPage] = useState(1);
+  const { data: fxAudit } = trpc.admin.fxRateAudit.useQuery({ page: fxPage, pageSize: 10 }, { refetchInterval: 30_000 });
+  const { refetch: refetchFxExport } = trpc.admin.exportFxRateAudit.useQuery(undefined, { enabled: false });
   const updateMutation = trpc.admin.updateSetting.useMutation({
     onSuccess: () => { toast.success("Setting saved"); refetch(); },
     onError: (e: { message: string }) => toast.error(e.message),
@@ -48,6 +50,20 @@ export default function SystemsAdmin() {
   }, [settings]);
 
   const save = (key: string, value: string) => updateMutation.mutate({ key, value });
+
+  const exportFxCsv = async () => {
+    const { data: result } = await refetchFxExport();
+    if (!result?.length) { toast.info("No FX audit records to export"); return; }
+    const rows = [["id", "zmw_per_usd", "changed_by", "changed_at"], ...result.map((entry) => [entry.id, entry.zmwPerUsd, entry.changedBy ?? "", new Date(entry.changedAt).toISOString()])];
+    const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "faithful-hearts-fx-audit.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
 
   const sections = [
     { id: "welcome" as const, label: "Welcome Screen", icon: <Info className="w-4 h-4" /> },
@@ -164,7 +180,9 @@ export default function SystemsAdmin() {
               <p className="text-white/40 text-xs mt-2">Use a positive market rate, for example 25 means 1 USD = K25. Other-country checkout screens read this setting live; Zambia members continue to see kwacha.</p>
               <div className="mt-6 border-t border-white/10 pt-5">
                 <div className="flex items-center gap-2 mb-3"><History className="w-4 h-4 text-orange-400" /><h4 className="text-white font-semibold text-sm">FX-rate audit history</h4></div>
-                {fxAudit?.length ? <div className="max-h-56 overflow-y-auto space-y-2">{fxAudit.map((entry) => <div key={entry.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-xs"><span className="text-white">K{entry.zmwPerUsd} / USD</span><span className="text-white/40">{new Date(entry.changedAt).toLocaleString()}</span></div>)}</div> : <p className="text-white/40 text-xs">No FX changes have been recorded yet.</p>}
+                <div className="flex items-center justify-between mb-2"><span className="text-white/40 text-xs">{fxAudit?.total ?? 0} recorded changes</span><button onClick={exportFxCsv} className="flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-xs text-white/70 hover:text-white"><Download className="w-3 h-3" /> Export CSV</button></div>
+                {fxAudit?.items?.length ? <div className="max-h-56 overflow-y-auto space-y-2">{fxAudit.items.map((entry) => <div key={entry.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-xs"><span className="text-white">K{entry.zmwPerUsd} / USD</span><span className="text-white/40">{new Date(entry.changedAt).toLocaleString()}</span></div>)}</div> : <p className="text-white/40 text-xs">No FX changes have been recorded yet.</p>}
+                {!!fxAudit?.totalPages && <div className="mt-3 flex items-center justify-between"><button disabled={fxPage <= 1} onClick={() => setFxPage((page) => Math.max(1, page - 1))} className="rounded-lg border border-white/10 p-1 text-white/70 disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button><span className="text-xs text-white/50">Page {fxPage} of {fxAudit.totalPages}</span><button disabled={fxPage >= fxAudit.totalPages} onClick={() => setFxPage((page) => page + 1)} className="rounded-lg border border-white/10 p-1 text-white/70 disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button></div>}
               </div>
             </>
           )}

@@ -49,7 +49,8 @@ import {
   resolveTicket,
   getAppSettings,
   getAppSetting,
-  getFxRateAudit,
+  getFxRateAuditPage,
+  getAllFxRateAudit,
   upsertAppSetting,
   verifyUser,
   getAllAdminAccounts,
@@ -956,7 +957,10 @@ export const appRouter = router({
     appSettings: adminProcedure.query(async () => {
       return getAppSettings();
     }),
-    fxRateAudit: adminProcedure.query(async () => getFxRateAudit(100)),
+    fxRateAudit: adminProcedure
+      .input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(100).default(10) }).optional())
+      .query(async ({ input }) => getFxRateAuditPage(input?.page ?? 1, input?.pageSize ?? 10)),
+    exportFxRateAudit: adminProcedure.query(async () => getAllFxRateAudit()),
     updateSetting: adminProcedure
       .input(z.object({ key: z.string().min(1), value: z.string() }))
       .mutation(async ({ ctx, input }) => {

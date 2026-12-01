@@ -37,6 +37,7 @@ import {
   fxRateAudit,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
+import { getCountrySearchPatterns, normalizeCountry } from "../shared/country-matching";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -50,6 +51,18 @@ export async function getDb() {
     }
   }
   return _db;
+}
+
+function countryLocationCondition(value: string) {
+  const patterns = getCountrySearchPatterns(value);
+  const conditions = patterns.map((pattern) => {
+    const normalized = normalizeCountry(pattern);
+    if (/^[a-z]{2,3}$/.test(normalized)) {
+      return or(eq(users.location, pattern), eq(users.location, pattern.toUpperCase()), eq(users.location, pattern.toLowerCase()));
+    }
+    return or(eq(users.location, pattern), like(users.location, `%${pattern}%`));
+  });
+  return or(...conditions)!;
 }
 
 // ─── Users ───────────────────────────────────────────────────────────────────
@@ -276,7 +289,7 @@ export async function browseUsers(
     eq(users.profileComplete, true),
   ];
   if (filters.gender) conditions.push(eq(users.gender, filters.gender));
-  if (filters.location) conditions.push(eq(users.location, filters.location));
+  if (filters.location) conditions.push(countryLocationCondition(filters.location));
 
   return db
     .select()
@@ -643,9 +656,7 @@ export async function browseSwipeList(
   if (gender) {
     conditions.push(eq(users.gender, gender));
   }
-  if (location) {
-    conditions.push(like(users.location, `%${location}%`));
-  }
+  if (location) conditions.push(countryLocationCondition(location));
 
   if (filter === "online") {
     // Treat a member as online only when their heartbeat is recent.
@@ -1001,7 +1012,19 @@ export async function upsertAppSetting(key: string, value: string, updatedBy?: n
     }
   }
 }
-export async function getFxRateAudit(limit = 100): Promise<(typeof fxRateAudit.$inferSelect)[]> {
+export async function getFxRateAuditPage(page = 1, pageSize = 10): Promise<{ items: (typeof fxRateAudit.$inferSelect)[]; total: number; page: number; pageSize: number; totalPages: number }> {
+  const db = await getDb();
+  if (!db) return { items: [], total: 0, page, pageSize, totalPages: 0 };
+  const safePage = Math.max(1, page);
+  const safePageSize = Math.min(100, Math.max(1, pageSize));
+  const [items, countRows] = await Promise.all([
+    db.select().from(fxRateAudit).orderBy(desc(fxRateAudit.changedAt)).limit(safePageSize).offset((safePage - 1) * safePageSize),
+    db.select({ count: sql<number>`count(*)` }).from(fxRateAudit),
+  ]);
+  const total = Number(countRows[0]?.count ?? 0);
+  return { items, total, page: safePage, pageSize: safePageSize, totalPages: Math.ceil(total / safePageSize) };
+}
+export async function getAllFxRateAudit(limit = 10000): Promise<(typeof fxRateAudit.$inferSelect)[]> {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(fxRateAudit).orderBy(desc(fxRateAudit.changedAt)).limit(limit);
