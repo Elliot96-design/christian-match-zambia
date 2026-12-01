@@ -492,7 +492,7 @@ export async function createPremiumPayment(data: {
     payerId: data.payerId,
     targetId: 0, // sentinel: 0 = premium subscription
     amount: data.amount,
-    provider: data.provider as "mtn" | "airtel" | "visa" | "mock",
+    provider: data.provider as "mtn" | "airtel" | "zamtel" | "visa" | "mock",
     status: "pending",
   });
   return (result[0] as { insertId: number }).insertId;

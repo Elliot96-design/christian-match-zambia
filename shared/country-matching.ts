@@ -295,6 +295,12 @@ export function normalizeCountry(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** Treat blank legacy locations as Zambia and recognize country names plus ISO codes in free-form locations. */
+export function isZambiaCountry(value?: string | null): boolean {
+  if (!value || !value.trim()) return true;
+  return normalizeCountry(value).split(" ").some((token) => token === "zambia" || token === "zambian" || token === "zm" || token === "zmb");
+}
+
 /** Return canonical country aliases and ISO codes for a selected country value. */
 export function getCountryAliases(value: string): string[] {
   const input = value.trim();

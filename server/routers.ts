@@ -4,6 +4,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { isZambiaCountry } from "../shared/country-matching";
 import {
   addUserPhoto,
   banUser,
@@ -639,11 +640,11 @@ export const appRouter = router({
   payment: router({
     // Initiate a premium subscription payment (K75 first month, K120 after)
     initiatePremium: protectedProcedure
-      .input(z.object({ provider: z.enum(["mtn", "airtel", "visa"]), phone: z.string().optional(), plan: z.enum(["1month", "3months"]).default("1month") }))
+      .input(z.object({ provider: z.enum(["mtn", "airtel", "zamtel", "visa"]), phone: z.string().optional(), plan: z.enum(["1month", "3months"]).default("1month") }))
       .mutation(async ({ ctx, input }) => {
         if (ctx.user.isBanned) throw new TRPCError({ code: "FORBIDDEN" });
         if (ctx.user.isPremium) throw new TRPCError({ code: "BAD_REQUEST", message: "Already a premium member." });
-        if ((input.provider === "mtn" || input.provider === "airtel") && !/zambia/i.test(ctx.user.location ?? "")) {
+        if (input.provider !== "visa" && !isZambiaCountry(ctx.user.location)) {
           throw new TRPCError({ code: "FORBIDDEN", message: "Mobile money is available only to members registered in Zambia." });
         }
         // K75 first month; the existing three-month option is three K120 months.
@@ -670,13 +671,13 @@ export const appRouter = router({
       .input(
         z.object({
           targetId: z.number().int(),
-          provider: z.enum(["mtn", "airtel", "visa"]),
+          provider: z.enum(["mtn", "airtel", "zamtel", "visa"]),
           phone: z.string().optional(),
         })
       )
       .mutation(async ({ ctx, input }) => {
         if (ctx.user.isBanned) throw new TRPCError({ code: "FORBIDDEN" });
-        if ((input.provider === "mtn" || input.provider === "airtel") && !/zambia/i.test(ctx.user.location ?? "")) {
+        if (input.provider !== "visa" && !isZambiaCountry(ctx.user.location)) {
           throw new TRPCError({ code: "FORBIDDEN", message: "Mobile money is available only to members registered in Zambia." });
         }
         const existing = await getChatUnlock(ctx.user.id, input.targetId);

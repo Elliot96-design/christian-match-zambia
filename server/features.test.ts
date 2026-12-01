@@ -132,6 +132,22 @@ describe("payment.initiate", () => {
     expect(result.amount).toBe(35);
   });
 
+  it("accepts Zamtel mobile money for an ISO-coded Zambia profile", async () => {
+    vi.mocked(db.getChatUnlock).mockResolvedValue(undefined);
+    vi.mocked(db.getUserById).mockResolvedValue({
+      id: 2, openId: "user-2", name: "Target", email: null, phone: null,
+      loginMethod: null, role: "user", age: 22, gender: "female",
+      location: "Kitwe", church: "UCZ", bio: null, photoUrl: null,
+      photoKey: null, profileComplete: true, isBanned: false,
+      createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date(),
+    });
+    vi.mocked(db.createChatUnlock).mockResolvedValue(43);
+    const caller = appRouter.createCaller(makeCtx({ location: "Kitwe, ZMB" }));
+    const result = await caller.payment.initiate({ targetId: 2, provider: "zamtel", phone: "0951234567" });
+    expect(result.paymentId).toBe(43);
+    expect(result.provider).toBe("zamtel");
+  });
+
   it("throws if chat already unlocked", async () => {
     vi.mocked(db.getChatUnlock).mockResolvedValue({
       id: 1, payerId: 1, targetId: 2, status: "completed",

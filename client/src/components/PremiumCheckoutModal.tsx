@@ -6,7 +6,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { formatPrice, isZambiaLocation, PREMIUM_FIRST_MONTH_ZMW, PREMIUM_MONTHLY_ZMW } from "@/lib/pricing";
 
 type Plan = "1month" | "3months";
-type Provider = "mtn" | "airtel" | "visa";
+type Provider = "mtn" | "airtel" | "zamtel" | "visa";
 
 interface PremiumCheckoutModalProps {
   onClose: () => void;
@@ -46,6 +46,14 @@ const PROVIDERS = [
     bgColor: "#E53935",
     textColor: "#fff",
     manualNumber: "+260776550784",
+  },
+  {
+    id: "zamtel" as Provider,
+    label: "Zamtel Kwacha",
+    logo: "Zamtel",
+    bgColor: "#168548",
+    textColor: "#fff",
+    manualNumber: null,
   },
   {
     id: "visa" as Provider,
@@ -347,25 +355,29 @@ export default function PremiumCheckoutModal({ onClose, onSuccess }: PremiumChec
               </button>
 
               <div className="rounded-2xl p-3 mb-4" style={{ background: "oklch(0.15 0.10 290)" }}>
-                <p className="text-xs font-bold text-white mb-2">Manual Payment Option</p>
-                <p className="text-xs mb-2" style={{ color: "oklch(0.70 0.05 290)" }}>
-                  Send {formatPrice(currentPlan.priceZmw, user?.location, fx?.zmwPerUsd)} to:
-                </p>
-                <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "oklch(0.22 0.18 290)" }}>
-                  <svg className="w-4 h-4" style={{ color: "oklch(0.72 0.16 80)" }} viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
-                  </svg>
-                  <span className="text-sm font-mono text-white flex-1">{currentProvider.manualNumber}</span>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(currentProvider.manualNumber || "");
-                      toast.success("Copied!");
-                    }}
-                    className="text-xs px-2 py-1 rounded" style={{ background: "oklch(0.72 0.16 80)", color: "oklch(0.22 0.18 290)" }}
-                  >
-                    Copy
-                  </button>
-                </div>
+                <p className="text-xs font-bold text-white mb-2">Mobile-money payment</p>
+                {currentProvider.manualNumber ? <>
+                  <p className="text-xs mb-2" style={{ color: "oklch(0.70 0.05 290)" }}>
+                    Send {formatPrice(currentPlan.priceZmw, user?.location, fx?.zmwPerUsd)} to:
+                  </p>
+                  <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "oklch(0.22 0.18 290)" }}>
+                    <svg className="w-4 h-4" style={{ color: "oklch(0.72 0.16 80)" }} viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
+                    </svg>
+                    <span className="text-sm font-mono text-white flex-1">{currentProvider.manualNumber}</span>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(currentProvider.manualNumber || "");
+                        toast.success("Copied!");
+                      }}
+                      className="text-xs px-2 py-1 rounded" style={{ background: "oklch(0.72 0.16 80)", color: "oklch(0.22 0.18 290)" }}
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </> : <p className="text-xs" style={{ color: "oklch(0.70 0.05 290)" }}>
+                  Continue below to receive an official {currentProvider.label} payment prompt on your number.
+                </p>}
                 <p className="text-xs mt-2" style={{ color: "oklch(0.70 0.05 290)" }}>
                   After sending, we'll review and activate your account within 24 hours.
                 </p>

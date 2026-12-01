@@ -1,0 +1,1 @@
+ALTER TABLE `chat_unlocks` MODIFY COLUMN `provider` enum('mtn','airtel','zamtel','visa','mock') NOT NULL DEFAULT 'mock';

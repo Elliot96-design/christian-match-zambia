@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCountryAliases, getCountrySearchPatterns, normalizeCountry } from "./country-matching";
+import { getCountryAliases, getCountrySearchPatterns, isZambiaCountry, normalizeCountry } from "./country-matching";
 
 describe("country matching", () => {
   it("normalizes case, punctuation, whitespace, and diacritics", () => {
@@ -17,5 +17,12 @@ describe("country matching", () => {
   it("provides ISO codes for ordinary worldwide country selections", () => {
     expect(getCountrySearchPatterns("Canada")).toEqual(expect.arrayContaining(["Canada", "CA", "CAN"]));
     expect(getCountrySearchPatterns("Türkiye")).toEqual(expect.arrayContaining(["Turkey", "Türkiye", "TR", "TUR"]));
+  });
+
+  it("recognizes Zambia names and ISO codes inside free-form locations", () => {
+    expect(isZambiaCountry("Lusaka, Zambia")).toBe(true);
+    expect(isZambiaCountry("Lusaka, ZM")).toBe(true);
+    expect(isZambiaCountry("ZMB")).toBe(true);
+    expect(isZambiaCountry("Nairobi, Kenya")).toBe(false);
   });
 });

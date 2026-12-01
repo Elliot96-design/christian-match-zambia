@@ -113,7 +113,7 @@ export const chatUnlocks = mysqlTable("chat_unlocks", {
   targetId: int("targetId").notNull(),
   status: mysqlEnum("status", ["pending", "completed", "failed"]).default("pending").notNull(),
   amount: int("amount").default(35).notNull(), // K35 chat unlock / premium amount is set explicitly
-  provider: mysqlEnum("provider", ["mtn", "airtel", "visa", "mock"]).default("mock").notNull(),
+  provider: mysqlEnum("provider", ["mtn", "airtel", "zamtel", "visa", "mock"]).default("mock").notNull(),
   reference: varchar("reference", { length: 128 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });

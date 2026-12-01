@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { CHAT_UNLOCK_ZMW, formatPrice, isZambiaLocation } from "@/lib/pricing";
 
-type Provider = "mtn" | "airtel" | "visa";
+type Provider = "mtn" | "airtel" | "zamtel" | "visa";
 
 interface PaymentModalProps {
   targetId: number;
@@ -103,9 +103,10 @@ export default function PaymentModal({ targetId, targetName, onClose, onSuccess 
               <Label className="text-sm font-medium mb-2 block">Payment Method</Label>
               <div className="space-y-2">
                 {(isZambia ? [
+                  { id: "visa" as Provider, label: "Bank card · Visa / Mastercard / Credit card", color: "bg-blue-800", emoji: "💳" },
                   { id: "mtn" as Provider, label: "MTN Money", color: "bg-yellow-400", emoji: "🟡" },
                   { id: "airtel" as Provider, label: "Airtel Money", color: "bg-red-500", emoji: "🔴" },
-                  { id: "visa" as Provider, label: "Bank card · Visa / Mastercard / Credit card", color: "bg-blue-800", emoji: "💳" },
+                  { id: "zamtel" as Provider, label: "Zamtel Kwacha", color: "bg-green-600", emoji: "🟢" },
                 ] : [
                   { id: "visa" as Provider, label: "Bank card · Visa / Mastercard / Credit card", color: "bg-blue-800", emoji: "💳" },
                 ]).map((p) => (
@@ -136,12 +137,12 @@ export default function PaymentModal({ targetId, targetName, onClose, onSuccess 
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder={provider === "mtn" ? "096X XXX XXX" : "097X XXX XXX"}
+                    placeholder={provider === "mtn" ? "096X XXX XXX" : provider === "airtel" ? "097X XXX XXX" : "095X XXX XXX"}
                     className="pl-10 h-12 text-base"
                   />
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {provider === "mtn" ? "MTN Zambia number (096/076)" : "Airtel Zambia number (097/077)"}
+                  {provider === "mtn" ? "MTN Zambia number (096/076)" : provider === "airtel" ? "Airtel Zambia number (097/077)" : "Zamtel Kwacha number (095)"}
                 </p>
               </div>
             )}
@@ -163,7 +164,7 @@ export default function PaymentModal({ targetId, targetName, onClose, onSuccess 
               onClick={handlePay}
               disabled={initiate.isPending || confirm.isPending}
             >
-              Pay {formatPrice(CHAT_UNLOCK_ZMW, user?.location, fx?.zmwPerUsd)} with {provider === "mtn" ? "MTN Money" : provider === "airtel" ? "Airtel Money" : "Bank card"}
+              Pay {formatPrice(CHAT_UNLOCK_ZMW, user?.location, fx?.zmwPerUsd)} with {provider === "mtn" ? "MTN Money" : provider === "airtel" ? "Airtel Money" : provider === "zamtel" ? "Zamtel Kwacha" : "Bank card"}
             </Button>
 
             <p className="text-xs text-muted-foreground text-center mt-3">
