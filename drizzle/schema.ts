@@ -29,6 +29,7 @@ export const users = mysqlTable("users", {
   photoKey: text("photoKey"),
   profileComplete: boolean("profileComplete").default(false).notNull(),
   isBanned: boolean("isBanned").default(false).notNull(),
+  accountStatus: mysqlEnum("accountStatus", ["active", "suspended", "deleted"]).default("active").notNull(),
   isPremium: boolean("isPremium").default(false).notNull(),
   premiumSince: timestamp("premiumSince"),
   premiumExpiresAt: timestamp("premiumExpiresAt"),
@@ -59,6 +60,35 @@ export const users = mysqlTable("users", {
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+// Per-user discovery visibility controls. Missing rows intentionally mean the
+// default policy (discoverable, no temporary hide) so existing accounts remain
+// visible without a backfill.
+export const userPrivacySettings = mysqlTable("user_privacy_settings", {
+  userId: int("userId").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  discoverVisible: boolean("discoverVisible").default(true).notNull(),
+  hiddenUntil: timestamp("hiddenUntil"),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type UserPrivacySettings = typeof userPrivacySettings.$inferSelect;
+export type InsertUserPrivacySettings = typeof userPrivacySettings.$inferInsert;
+
+// A directed block relationship. Discover filtering checks both directions so
+// a blocked pair cannot see one another even when only one side created it.
+export const blockedUsers = mysqlTable(
+  "blocked_users",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    blockerId: int("blockerId").notNull().references(() => users.id, { onDelete: "cascade" }),
+    blockedId: int("blockedId").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  (table) => ({
+    blockerBlockedUnique: uniqueIndex("blocked_users_blocker_blocked_unique").on(table.blockerId, table.blockedId),
+  })
+);
+export type BlockedUser = typeof blockedUsers.$inferSelect;
+export type InsertBlockedUser = typeof blockedUsers.$inferInsert;
 
 export const emailVerificationTokens = mysqlTable("email_verification_tokens", {
   id: int("id").autoincrement().primaryKey(),

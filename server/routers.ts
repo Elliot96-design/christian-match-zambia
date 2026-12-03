@@ -22,6 +22,7 @@ import {
   getChatroomMessages,
   getChatroomOnlineCount,
   getDistinctLocations,
+  getDiscoverableProfile,
   getMessageReactions,
   getMessages,
   getMyUnlockedChats,
@@ -316,11 +317,15 @@ export const appRouter = router({
       .input(z.object({ userId: z.number().optional() }))
       .query(async ({ ctx, input }) => {
         const id = input.userId ?? ctx.user.id;
-        const user = await getUserById(id);
-        if (!user) throw new TRPCError({ code: "NOT_FOUND" });
-        if (user.isBanned && id !== ctx.user.id)
-          throw new TRPCError({ code: "NOT_FOUND" });
-        return user;
+        if (id === ctx.user.id) {
+          const ownProfile = await getUserById(id);
+          if (!ownProfile) throw new TRPCError({ code: "NOT_FOUND" });
+          return ownProfile;
+        }
+
+        const publicProfile = await getDiscoverableProfile(ctx.user.id, id);
+        if (!publicProfile) throw new TRPCError({ code: "NOT_FOUND" });
+        return publicProfile;
       }),
 
     update: protectedProcedure
@@ -531,6 +536,8 @@ export const appRouter = router({
     recordLike: protectedProcedure
       .input(z.object({ targetId: z.number().int() }))
       .mutation(async ({ ctx, input }) => {
+        const target = await getDiscoverableProfile(ctx.user.id, input.targetId);
+        if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Profile is not available." });
         await recordSwipe(ctx.user.id, input.targetId, "like");
         await createNotification({
           userId: input.targetId,
@@ -545,6 +552,8 @@ export const appRouter = router({
     recordAction: protectedProcedure
       .input(z.object({ targetId: z.number().int(), action: z.enum(["like", "dislike", "skip"]) }))
       .mutation(async ({ ctx, input }) => {
+        const target = await getDiscoverableProfile(ctx.user.id, input.targetId);
+        if (!target) throw new TRPCError({ code: "NOT_FOUND", message: "Profile is not available." });
         await recordSwipe(ctx.user.id, input.targetId, input.action);
         if (input.action === "like") {
           await createNotification({

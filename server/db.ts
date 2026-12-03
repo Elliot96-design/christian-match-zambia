@@ -21,6 +21,7 @@ import {
   User,
   UserPhoto,
   announcements,
+  blockedUsers,
   appSettings,
   chatUnlocks,
   loveStories,
@@ -35,11 +36,66 @@ import {
   securityAuditLogs,
   socialAccounts,
   fxRateAudit,
+  userPrivacySettings,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { getCountrySearchPatterns, normalizeCountry } from "../shared/country-matching";
 
 let _db: ReturnType<typeof drizzle> | null = null;
+
+/** Fields intentionally safe to return from public discovery endpoints. */
+export type PublicProfile = Pick<
+  User,
+  | "id" | "name" | "age" | "gender" | "location" | "church" | "bio" | "photoUrl"
+  | "isPremium"
+  | "denomination" | "faithLevel" | "bibleVersion" | "prayerFrequency"
+  | "lookingFor" | "ageRangeMin" | "ageRangeMax" | "preferredLocation"
+  | "isOnline" | "occupation" | "isVerified" | "createdAt"
+>;
+
+const publicProfileSelection = {
+  id: users.id, name: users.name, age: users.age, gender: users.gender,
+  location: users.location, church: users.church, bio: users.bio, photoUrl: users.photoUrl,
+  isPremium: users.isPremium,
+  denomination: users.denomination, faithLevel: users.faithLevel,
+  bibleVersion: users.bibleVersion, prayerFrequency: users.prayerFrequency,
+  lookingFor: users.lookingFor, ageRangeMin: users.ageRangeMin, ageRangeMax: users.ageRangeMax,
+  preferredLocation: users.preferredLocation, isOnline: users.isOnline,
+  occupation: users.occupation, isVerified: users.isVerified, createdAt: users.createdAt,
+};
+
+/** One publication policy used by every candidate-profile query. */
+function discoverableProfileConditions(currentUserId: number) {
+  return [
+    eq(users.accountStatus, "active"),
+    eq(users.isBanned, false),
+    eq(users.profileComplete, true),
+    sql`EXISTS (
+      SELECT 1 FROM ${userPhotos}
+      WHERE ${userPhotos.userId} = ${users.id}
+        AND ${userPhotos.photoUrl} IS NOT NULL
+        AND ${userPhotos.photoUrl} <> ''
+    )`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM ${userPrivacySettings}
+      WHERE ${userPrivacySettings.userId} = ${users.id}
+        AND (${userPrivacySettings.discoverVisible} = 0 OR (
+          ${userPrivacySettings.hiddenUntil} IS NOT NULL
+          AND ${userPrivacySettings.hiddenUntil} > UTC_TIMESTAMP()
+        ))
+    )`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM ${blockedUsers}
+      WHERE ${blockedUsers.blockerId} = ${currentUserId}
+        AND ${blockedUsers.blockedId} = ${users.id}
+    )`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM ${blockedUsers}
+      WHERE ${blockedUsers.blockerId} = ${users.id}
+        AND ${blockedUsers.blockedId} = ${currentUserId}
+    )`,
+  ];
+}
 
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
@@ -279,25 +335,36 @@ export async function browseUsers(
   filters: { gender?: "male" | "female"; location?: string },
   limit = 20,
   offset = 0
-): Promise<User[]> {
+): Promise<PublicProfile[]> {
   const db = await getDb();
   if (!db) return [];
 
-  const conditions = [
-    ne(users.id, currentUserId),
-    eq(users.isBanned, false),
-    eq(users.profileComplete, true),
-  ];
+  const conditions = [ne(users.id, currentUserId), ...discoverableProfileConditions(currentUserId)];
   if (filters.gender) conditions.push(eq(users.gender, filters.gender));
   if (filters.location) conditions.push(countryLocationCondition(filters.location));
 
   return db
-    .select()
+    .select(publicProfileSelection)
     .from(users)
     .where(and(...conditions))
     .orderBy(desc(users.createdAt))
     .limit(limit)
     .offset(offset);
+}
+
+/** Return a candidate profile only when it passes the complete publication policy. */
+export async function getDiscoverableProfile(
+  viewerId: number,
+  profileId: number
+): Promise<PublicProfile | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  const rows = await db
+    .select(publicProfileSelection)
+    .from(users)
+    .where(and(eq(users.id, profileId), ne(users.id, viewerId), ...discoverableProfileConditions(viewerId)))
+    .limit(1);
+  return rows[0];
 }
 
 export async function getAllUsers(): Promise<User[]> {
@@ -318,7 +385,17 @@ export async function getDistinctLocations(): Promise<string[]> {
   const rows = await db
     .selectDistinct({ location: users.location })
     .from(users)
-    .where(and(eq(users.profileComplete, true), eq(users.isBanned, false)));
+    .where(and(
+      eq(users.accountStatus, "active"),
+      eq(users.profileComplete, true),
+      eq(users.isBanned, false),
+      sql`EXISTS (
+        SELECT 1 FROM ${userPhotos}
+        WHERE ${userPhotos.userId} = ${users.id}
+          AND ${userPhotos.photoUrl} IS NOT NULL
+          AND ${userPhotos.photoUrl} <> ''
+      )`
+    ));
   return rows.map((r) => r.location).filter(Boolean) as string[];
 }
 
@@ -643,15 +720,11 @@ export async function browseSwipeList(
   location?: string,
   limit = 20,
   offset = 0
-): Promise<User[]> {
+): Promise<PublicProfile[]> {
   const db = await getDb();
   if (!db) return [];
 
-  const conditions = [
-    ne(users.id, currentUserId),
-    eq(users.isBanned, false),
-    eq(users.profileComplete, true),
-  ];
+  const conditions = [ne(users.id, currentUserId), ...discoverableProfileConditions(currentUserId)];
 
   if (gender) {
     conditions.push(eq(users.gender, gender));
@@ -672,7 +745,7 @@ export async function browseSwipeList(
   }
 
   return db
-    .select()
+    .select(publicProfileSelection)
     .from(users)
     .where(and(...conditions))
     .orderBy(desc(users.isPremium), desc(users.createdAt))
@@ -798,19 +871,13 @@ export async function createAnnouncement(data: InsertAnnouncement): Promise<Anno
 
 // ─── Suggested Profiles ───────────────────────────────────────────────────────
 
-export async function getSuggestedProfiles(currentUserId: number, limit = 8): Promise<User[]> {
+export async function getSuggestedProfiles(currentUserId: number, limit = 8): Promise<PublicProfile[]> {
   const db = await getDb();
   if (!db) return [];
   return db
-    .select()
+    .select(publicProfileSelection)
     .from(users)
-    .where(
-      and(
-        ne(users.id, currentUserId),
-        eq(users.isBanned, false),
-        eq(users.profileComplete, true),
-      )
-    )
+    .where(and(ne(users.id, currentUserId), ...discoverableProfileConditions(currentUserId)))
     .orderBy(desc(users.isPremium), desc(users.isOnline), desc(users.createdAt))
     .limit(limit);
 }

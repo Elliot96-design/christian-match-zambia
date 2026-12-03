@@ -1,0 +1,258 @@
+# Draft — ZynlePay Technical Support Request
+
+**Subject:** Faithful Hearts — Request for Complete ZynlePay API, Payment Status, Callback Security, and Sandbox Integration Details
+
+Dear ZynlePay Technical Support Team,
+
+We are preparing a secure integration between our Faithful Hearts application and ZynlePay for the following one-time payment products:
+
+- Individual conversation unlock: K35 ZMW
+- Premium membership: K99 ZMW for 30 days
+
+We intend to support ZynlePay Mobile Money and Card Payments. We have reviewed the ZynlePay Mobile Money Deposit and Card Deposit documentation currently available to us. Before implementing or testing the integration, we need the following official technical and merchant-configuration details confirmed.
+
+Please provide the information below for both the sandbox and production environments where applicable.
+
+## 1. Exact API URLs and operations
+
+The documentation available to us identifies the following operations:
+
+- `POST MomoDeposit`
+- `POST CardDeposit`
+
+Please confirm the exact complete HTTPS request URL, including the full path, for each operation:
+
+| Operation | Sandbox URL | Production URL |
+|---|---|---|
+| `MomoDeposit` | Please confirm | Please confirm |
+| `CardDeposit` | Please confirm | Please confirm |
+
+Please also confirm the required HTTP method, headers, content type, TLS requirements, request timeout, and whether any additional headers are required.
+
+## 2. Authentication and credential requirements
+
+The documentation shows these authentication fields:
+
+- `merchant_id`
+- `api_id`
+- `api_key`
+- `channel`
+
+Please confirm:
+
+1. Whether these are the complete required authentication fields.
+2. The correct channel value for Mobile Money.
+3. The correct channel value for Card Payments.
+4. Whether credentials differ between sandbox and production.
+5. Whether server IP allowlisting is required.
+6. How sandbox and production credentials should be issued and rotated.
+7. The secure process for receiving credentials; we will not transmit API keys through ordinary email.
+
+## 3. Payment Status API
+
+The Deposit documentation available to us does not include a complete Payment Status API contract. Please provide the official Payment Status API documentation for both Mobile Money and Card Payments, including:
+
+1. Exact sandbox and production URLs.
+2. HTTP method and required headers.
+3. Authentication requirements and request envelope.
+4. Required lookup fields, such as `reference_no`, `transaction_id`, or provider reference.
+5. Complete request examples.
+6. Complete response examples.
+7. The authoritative final-success response code and status.
+8. Pending, initiated, failed, cancelled, refunded, reversed, ambiguous, and unknown statuses.
+9. Amount, currency, merchant, reference, customer, and transaction fields returned for independent verification.
+10. Recommended polling interval, timeout, and rate limits.
+11. Whether a status query is mandatory after receiving a callback.
+
+Our application will not grant access based solely on a browser redirect or an unverified callback. We require the Payment Status API to independently confirm the final transaction status, amount, currency, merchant, and reference.
+
+## 4. Callback authentication and replay protection
+
+The supplied callback examples show transaction fields and an acknowledgement response, but do not specify callback security. Please provide the official callback-security requirements:
+
+1. Signature, HMAC, or other callback-authentication method.
+2. Shared secret requirements and provisioning process.
+3. Required signature headers.
+4. Canonical payload/string-to-sign format.
+5. Timestamp, nonce, or expiry requirements.
+6. Source IP ranges or IP allowlisting requirements.
+7. Duplicate callback and replay-detection requirements.
+8. Callback retry schedule and maximum retry count.
+9. Whether callbacks may arrive out of order.
+10. Required acknowledgement HTTP status and JSON body.
+11. Required acknowledgement timeout.
+12. Whether the provider expects the documented acknowledgement:
+
+```json
+{
+  "response_code": "130",
+  "reference_no": "..."
+}
+```
+
+Please confirm whether the acknowledgement format differs between Mobile Money and Card Payments.
+
+## 5. Mobile Money request and test behavior
+
+The Mobile Money example available to us uses:
+
+- `channel: "momo"`
+- `method: "runBillPayment"`
+- `sender_id`
+- `reference_no`
+- `amount`
+
+Please confirm:
+
+1. The exact data type and format for each field.
+2. Sender phone-number normalization rules, including country code requirements.
+3. Supported Mobile Money operators for our merchant account.
+4. Whether MTN Mobile Money is enabled.
+5. Whether Airtel Money is enabled.
+6. Whether Zamtel Money is enabled.
+7. Supported currencies and countries.
+8. Minimum and maximum transaction amounts.
+9. Daily, per-customer, or merchant transaction limits.
+10. Whether callbacks are sent for all final states.
+11. Whether a payment prompt is generated by the API or requires a separate operation.
+12. Sandbox simulator numbers or test profiles for successful, failed, pending, timeout, duplicate, invalid-number, and insufficient-funds scenarios.
+
+## 6. CardDeposit request and hosted checkout
+
+The Card documentation shows the following example method value:
+
+```text
+runTranAuthCapture
+```
+
+However, the parameter table labels `method` as an integer. The documentation also shows `amount` as a quoted value in the example while labeling it as an integer in the table.
+
+Please confirm:
+
+1. The exact data type and accepted value for `method`.
+2. Whether `runTranAuthCapture` is the required method value.
+3. The exact data type and formatting required for `amount`.
+4. Whether amounts must be sent as integer minor units or decimal currency values.
+5. Supported currencies and country codes.
+6. Minimum and maximum Card transaction amounts.
+7. Whether CardDeposit is enabled for our merchant account.
+8. Whether Visa is enabled.
+9. Whether Mastercard is enabled.
+10. Whether any other card brands are enabled.
+11. Whether Card Payments require merchant or acquirer approval beyond API credentials.
+
+The documentation indicates that CardDeposit returns a provider-hosted `redirect_url` for OTP/card verification. Please provide the complete hosted Card checkout flow, including:
+
+1. 3-D Secure behavior.
+2. OTP or issuer-bank verification behavior.
+3. Customer cancellation behavior.
+4. Customer timeout behavior.
+5. Failed authentication behavior.
+6. Successful authentication behavior.
+7. Browser return URL behavior.
+8. Success URL format and query parameters.
+9. Fail URL format and query parameters.
+10. Whether the browser return is informational only or can be trusted for any purpose.
+11. Whether the provider always sends a server callback after the hosted flow.
+12. Whether raw card number, CVV, or OTP data ever reaches the merchant backend.
+
+Our application requires raw card numbers, CVVs, and OTPs to remain entirely within the provider-hosted checkout and never be stored or processed by Faithful Hearts.
+
+## 7. Success, failure, and callback response codes
+
+Please provide the current authoritative response-code reference for both operations and the Payment Status API, including:
+
+- Successful
+- Initiated
+- Pending/in progress
+- Failed
+- Cancelled
+- Refunded
+- Reversed
+- Duplicate reference
+- Invalid amount
+- Invalid credentials
+- Invalid sender/customer
+- Merchant inactive
+- Provider timeout
+- Ambiguous/unknown result
+
+Please confirm whether code `100` is sufficient to identify final success in both the initial response and status response, or whether final success must be determined using another field or operation.
+
+## 8. Merchant activation and configuration
+
+Please confirm the current status of our merchant account and identify any outstanding requirements for sandbox and production activation:
+
+1. Merchant account activation status.
+2. Mobile Money channel activation status.
+3. MTN, Airtel, and Zamtel operator activation status.
+4. Card channel activation status.
+5. Visa and Mastercard activation status.
+6. Currency and country activation.
+7. Settlement-account configuration.
+8. Merchant balance or collection-limit requirements.
+9. Commission/provider configuration requirements.
+10. IP allowlisting.
+11. Callback URL approval.
+12. Success and Fail URL approval.
+13. Any compliance, KYC, or merchant-approval requirements.
+14. Any required test transaction or certification before production activation.
+
+## 9. Callback URLs for confirmation
+
+Our intended application callback routes are:
+
+- Mobile Money: `POST /api/webhooks/zynlepay/mobile-money`
+- Card: `POST /api/webhooks/zynlepay/card`
+
+These routes will be hosted on our deployed HTTPS backend. We will not use localhost callback URLs in production.
+
+Please confirm whether separate callback URLs are required for sandbox and production, and whether the callback URL must be registered separately for each payment channel.
+
+## 10. Sandbox test package
+
+Please provide a complete sandbox test package containing:
+
+1. Sandbox Merchant Code, API ID, and secure credential-delivery instructions.
+2. Test numbers or test customer profiles.
+3. Test values for successful Mobile Money payments.
+4. Test values for failed Mobile Money payments.
+5. Test values for pending Mobile Money payments.
+6. Test values for successful Card payments.
+7. Test values for failed Card payments.
+8. Test values for cancelled Card payments.
+9. Duplicate-reference behavior.
+10. Invalid-reference behavior.
+11. Incorrect-amount behavior.
+12. Incorrect-currency behavior.
+13. Expected callback payloads for each scenario.
+14. Expected Payment Status responses for each scenario.
+15. Expected acknowledgement and retry behavior.
+
+We will report only transactions actually executed against the ZynlePay sandbox. We will not use fabricated responses or simulated success results.
+
+## 11. Integration requirements and security constraints
+
+Our implementation will:
+
+- Keep all provider credentials on the backend.
+- Use separate sandbox and production configuration.
+- Never store card numbers, CVVs, or OTPs.
+- Never grant chat or Premium access from a browser redirect alone.
+- Independently verify successful transactions server-side.
+- Validate product, amount, currency, merchant, and transaction reference.
+- Protect against duplicate callbacks and duplicate fulfillment.
+- Preserve existing user accounts, authentication, conversations, messages, subscriptions, and payment history.
+- Avoid automatic recurring deductions unless explicitly supported by ZynlePay and authorized by the customer.
+
+Please provide the requested official documentation and confirm the merchant-specific settings so we can complete the integration safely.
+
+Thank you.
+
+Kind regards,
+
+**[Your Name]**  
+**Faithful Hearts**  
+**[Merchant Code or support account identifier, if appropriate — do not include API keys]**  
+**[Business email]**  
+**[Production backend domain, if already available]**
