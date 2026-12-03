@@ -1,4 +1,6 @@
 import { useLocation } from "wouter";
+import { useLocale } from "@/contexts/LocaleContext";
+import type { TranslationKey } from "@shared/i18n";
 
 export type NavTab = "home" | "swipe" | "chat" | "profile" | "chatroom" | "notifications" | "messages";
 
@@ -8,10 +10,10 @@ interface BottomNavProps {
   unreadMessageCount?: number;
 }
 
-const NAV_ITEMS: { tab: NavTab; label: string; path: string; icon: React.ReactNode }[] = [
+const NAV_ITEMS: { tab: NavTab; labelKey: TranslationKey; path: string; icon: React.ReactNode }[] = [
   {
     tab: "home",
-    label: "Home",
+    labelKey: "home",
     path: "/browse",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
@@ -22,7 +24,7 @@ const NAV_ITEMS: { tab: NavTab; label: string; path: string; icon: React.ReactNo
   },
   {
     tab: "swipe",
-    label: "Discover",
+    labelKey: "discover",
     path: "/browse?tab=swipe",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
@@ -33,7 +35,7 @@ const NAV_ITEMS: { tab: NavTab; label: string; path: string; icon: React.ReactNo
   },
   {
     tab: "chatroom",
-    label: "Chatroom",
+    labelKey: "chatroom",
     path: "/chatroom",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
@@ -43,7 +45,7 @@ const NAV_ITEMS: { tab: NavTab; label: string; path: string; icon: React.ReactNo
   },
   {
     tab: "messages",
-    label: "Messages",
+    labelKey: "messages",
     path: "/browse?tab=messages",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
@@ -56,7 +58,7 @@ const NAV_ITEMS: { tab: NavTab; label: string; path: string; icon: React.ReactNo
   },
   {
     tab: "profile",
-    label: "Profile",
+    labelKey: "profile",
     path: "/browse?tab=profile",
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="w-5 h-5">
@@ -69,6 +71,7 @@ const NAV_ITEMS: { tab: NavTab; label: string; path: string; icon: React.ReactNo
 
 export default function BottomNav({ active, onTabChange, unreadMessageCount = 0 }: BottomNavProps) {
   const [, navigate] = useLocation();
+  const { t } = useLocale();
 
   const handleTab = (item: (typeof NAV_ITEMS)[number]) => {
     if (item.tab === "chatroom") {
@@ -103,7 +106,7 @@ export default function BottomNav({ active, onTabChange, unreadMessageCount = 0 
             key={item.tab}
             onClick={() => handleTab(item)}
             className="flex flex-col items-center gap-0.5 px-2 py-1 relative min-w-[44px]"
-            aria-label={item.label}
+            aria-label={t(item.labelKey)}
           >
             {/* Notification badge */}
             {item.tab === "messages" && unreadMessageCount > 0 && (
@@ -121,7 +124,7 @@ export default function BottomNav({ active, onTabChange, unreadMessageCount = 0 
               className="text-[10px] font-medium"
               style={{ color: isActive ? "oklch(0.72 0.16 80)" : "oklch(0.70 0.05 290)" }}
             >
-              {item.label}
+              {t(item.labelKey)}
             </span>
           </button>
         );

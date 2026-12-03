@@ -5,6 +5,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { isZambiaCountry } from "../shared/country-matching";
+import { SUPPORTED_LOCALES } from "../shared/i18n";
 import {
   addUserPhoto,
   banUser,
@@ -28,11 +29,13 @@ import {
   getMyUnlockedChats,
   getPendingUnlockById,
   getUserById,
+  getUserLocalePreference,
   getUserPhotos,
   hasAnyCompletedUnlock,
   postChatroomMessage,
   sendMessage,
   setUserPremium,
+  setUserLocalePreference,
   toggleChatroomReaction,
   getFaithProfile,
   updateFaithProfile,
@@ -110,6 +113,18 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
 // ─── Router ───────────────────────────────────────────────────────────────────
 export const appRouter = router({
   system: systemRouter,
+
+  locale: router({
+    get: protectedProcedure.query(({ ctx }) => getUserLocalePreference(ctx.user.id)),
+    set: protectedProcedure
+      .input(z.object({
+        locale: z.enum(SUPPORTED_LOCALES).optional(),
+        source: z.enum(["country", "manual"]),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return setUserLocalePreference(ctx.user.id, input);
+      }),
+  }),
 
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),

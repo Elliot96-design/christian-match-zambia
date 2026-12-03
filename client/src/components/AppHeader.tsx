@@ -2,6 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { ArrowLeft, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
+import { useLocale } from "@/contexts/LocaleContext";
 
 export const LOGO_URL = "/faithful-hearts-main-logo.jpg";
 
@@ -19,6 +20,7 @@ interface AppHeaderProps {
 export default function AppHeader({ backTo, showSignOut, title, rightSlot }: AppHeaderProps) {
   const [, navigate] = useLocation();
   const { logout } = useAuth();
+  const { t } = useLocale();
 
   const handleBack = () => {
     if (backTo) navigate(backTo);
@@ -39,7 +41,7 @@ export default function AppHeader({ backTo, showSignOut, title, rightSlot }: App
           {backTo !== undefined ? (
             <button
               onClick={handleBack}
-              aria-label="Go back"
+              aria-label={t("goBack")}
               className="w-9 h-9 flex items-center justify-center rounded-full bg-white/15 active:bg-white/25 transition-colors"
             >
               <ArrowLeft className="w-5 h-5 text-white" />
@@ -69,10 +71,10 @@ export default function AppHeader({ backTo, showSignOut, title, rightSlot }: App
           ) : showSignOut ? (
             <button
               onClick={handleSignOut}
-              aria-label="Sign out"
+              aria-label={t("signOut")}
               className="text-white/70 text-xs font-medium"
             >
-              Sign out
+              {t("signOut")}
             </button>
           ) : null}
         </div>

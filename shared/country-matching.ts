@@ -318,6 +318,29 @@ export function getCountryAliases(value: string): string[] {
   return [input];
 }
 
+/** Extract an ISO alpha-2 country code from a free-form profile location. */
+export function getCountryCodeFromLocation(value?: string | null): string | null {
+  if (!value?.trim()) return null;
+  const normalized = normalizeCountry(value);
+  const entries = [...Object.entries(COUNTRY_ALIASES), ...Object.entries(ISO_COUNTRY_ALIASES)];
+  for (const [, aliases] of entries) {
+    const matchesAlias = aliases.some((alias) => {
+      const normalizedAlias = normalizeCountry(alias);
+      if (normalizedAlias.length <= 3 && /^[a-z]+$/.test(normalizedAlias)) {
+        return normalized.split(" ").includes(normalizedAlias);
+      }
+      return normalized === normalizedAlias
+        || normalized.startsWith(`${normalizedAlias} `)
+        || normalized.endsWith(` ${normalizedAlias}`)
+        || normalized.includes(` ${normalizedAlias} `);
+    });
+    if (!matchesAlias) continue;
+    const alpha2 = aliases.find((alias) => /^[A-Za-z]{2}$/.test(alias));
+    if (alpha2) return alpha2.toUpperCase();
+  }
+  return null;
+}
+
 /** Values suitable for SQL matching, preserving raw aliases for existing profile data. */
 export function getCountrySearchPatterns(value: string): string[] {
   return getCountryAliases(value);

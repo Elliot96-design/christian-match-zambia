@@ -61,6 +61,18 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
+// Persisted language preference. The locale is resolved from the user's
+// country when source is "country" and from an explicit switch otherwise.
+export const userLocalePreferences = mysqlTable("user_locale_preferences", {
+  userId: int("userId").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  countryCode: varchar("countryCode", { length: 2 }),
+  locale: varchar("locale", { length: 16 }).notNull(),
+  source: mysqlEnum("source", ["country", "manual"]).default("country").notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type UserLocalePreference = typeof userLocalePreferences.$inferSelect;
+export type InsertUserLocalePreference = typeof userLocalePreferences.$inferInsert;
+
 // Per-user discovery visibility controls. Missing rows intentionally mean the
 // default policy (discoverable, no temporary hide) so existing accounts remain
 // visible without a backfill.

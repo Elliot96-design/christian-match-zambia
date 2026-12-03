@@ -17,6 +17,8 @@ import BottomNav, { NavTab } from "@/components/BottomNav";
 import DiscoverTab from "@/pages/DiscoverTab";
 import HomeTab from "@/pages/HomeTab";
 import NotificationsTab from "@/pages/NotificationsTab";
+import LanguageSelector from "@/components/LanguageSelector";
+import { useLocale } from "@/contexts/LocaleContext";
 
 const DAILY_VERSES = [
   { text: "Commit to the Lord whatever you do, and he will establish your plans.", ref: "Proverbs 16:3" },
@@ -67,6 +69,7 @@ function ProfileTab({ user, onLogout, navigate, onTabChange }: {
   onTabChange: (tab: NavTab) => void;
 }) {
   const utils = trpc.useUtils();
+  const { t } = useLocale();
   const fileRef = useRef<HTMLInputElement>(null);
   const addPhotoRef = useRef<HTMLInputElement>(null);
 
@@ -410,29 +413,29 @@ function ProfileTab({ user, onLogout, navigate, onTabChange }: {
 
       {/* ── Account & Settings ────────────────────────────────── */}
       <div className="mt-5 px-4">
-        <p className="font-bold text-sm mb-2" style={{ color: "oklch(0.28 0.20 290)" }}>Account &amp; Settings</p>
+        <p className="font-bold text-sm mb-2" style={{ color: "oklch(0.28 0.20 290)" }}>{t("accountSettings")}</p>
         <div className="rounded-2xl bg-white overflow-hidden" style={{ border: "1px solid oklch(0.92 0.03 290)" }}>
           {[
             {
               icon: <GearIcon className="w-4.5 h-4.5" />,
-              label: "Account Settings",
-              sub: "Email, password, notifications",
+              label: t("accountSettings"),
+              sub: t("accountSettingsSub"),
               color: "oklch(0.45 0.18 290)",
               bg: "oklch(0.94 0.04 290)",
               onClick: () => toast.info("Account settings coming soon"),
             },
             {
               icon: <ShieldIcon className="w-4.5 h-4.5" />,
-              label: "Privacy & Safety",
-              sub: "Manage privacy, block and report",
+              label: t("privacySafety"),
+              sub: t("privacySafetySub"),
               color: "oklch(0.45 0.18 290)",
               bg: "oklch(0.94 0.04 290)",
               onClick: () => toast.info("Privacy settings coming soon"),
             },
             {
               icon: <HelpCircle className="w-4.5 h-4.5" />,
-              label: "Help & Support",
-              sub: "FAQs, contact support",
+              label: t("helpSupport"),
+              sub: t("helpSupportSub"),
               color: "oklch(0.45 0.18 290)",
               bg: "oklch(0.94 0.04 290)",
               onClick: () => toast.info("Help & Support coming soon"),
@@ -464,12 +467,14 @@ function ProfileTab({ user, onLogout, navigate, onTabChange }: {
               <LogOut className="w-4.5 h-4.5" style={{ color: "oklch(0.55 0.20 25)" }} />
             </div>
             <div className="flex-1 text-left min-w-0">
-              <p className="text-sm font-semibold" style={{ color: "oklch(0.55 0.20 25)" }}>Log Out</p>
-              <p className="text-xs text-gray-400 mt-0.5">Sign out of your account</p>
+              <p className="text-sm font-semibold" style={{ color: "oklch(0.55 0.20 25)" }}>{t("signOut")}</p>
+              <p className="text-xs text-gray-400 mt-0.5">{t("signOut")}</p>
             </div>
           </button>
         </div>
       </div>
+
+      <LanguageSelector />
 
       <div className="h-6" />
 

@@ -36,10 +36,12 @@ import {
   securityAuditLogs,
   socialAccounts,
   fxRateAudit,
+  userLocalePreferences,
   userPrivacySettings,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { getCountrySearchPatterns, normalizeCountry } from "../shared/country-matching";
+import { getDefaultLocaleForLocation, isSupportedLocale, type SupportedLocale } from "../shared/i18n";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -309,6 +311,55 @@ export async function getUserById(id: number): Promise<User | undefined> {
   if (!db) return undefined;
   const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
   return result[0];
+}
+
+export interface ResolvedUserLocale {
+  locale: SupportedLocale;
+  countryCode: string | null;
+  source: "country" | "manual";
+}
+
+export async function getUserLocalePreference(userId: number): Promise<ResolvedUserLocale> {
+  const db = await getDb();
+  const user = await getUserById(userId);
+  const detected = getDefaultLocaleForLocation(user?.location);
+  if (!db) return { ...detected, source: "country" };
+
+  const rows = await db
+    .select()
+    .from(userLocalePreferences)
+    .where(eq(userLocalePreferences.userId, userId))
+    .limit(1);
+  const saved = rows[0];
+  if (saved && isSupportedLocale(saved.locale)) {
+    return { locale: saved.locale, countryCode: saved.countryCode ?? detected.countryCode, source: saved.source };
+  }
+  return { ...detected, source: "country" };
+}
+
+export async function setUserLocalePreference(
+  userId: number,
+  data: { locale?: string; source: "country" | "manual" }
+): Promise<ResolvedUserLocale> {
+  const db = await getDb();
+  if (!db) throw new Error("DB unavailable");
+  const user = await getUserById(userId);
+  const detected = getDefaultLocaleForLocation(user?.location);
+  const locale = data.source === "country" ? detected.locale : data.locale;
+  if (!locale || !isSupportedLocale(locale)) throw new Error("Unsupported locale");
+
+  const existing = await db
+    .select({ userId: userLocalePreferences.userId })
+    .from(userLocalePreferences)
+    .where(eq(userLocalePreferences.userId, userId))
+    .limit(1);
+  const values = { userId, countryCode: detected.countryCode, locale, source: data.source } as const;
+  if (existing.length > 0) {
+    await db.update(userLocalePreferences).set({ countryCode: values.countryCode, locale: values.locale, source: values.source }).where(eq(userLocalePreferences.userId, userId));
+  } else {
+    await db.insert(userLocalePreferences).values(values);
+  }
+  return { locale, countryCode: detected.countryCode, source: data.source };
 }
 
 export async function updateUserProfile(
